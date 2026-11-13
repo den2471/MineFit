@@ -1,8 +1,11 @@
 package config
 
-import "github.com/caarlos0/env/v11"
+import (
+	"github.com/caarlos0/env/v11"
+	"github.com/joho/godotenv"
+)
 
-type Config struct {
+type Main struct {
 	Local    Local
 	External External
 }
@@ -20,13 +23,21 @@ type External struct {
 	DbHost string `env:"DBHOST,required"`
 	DbUser string `env:"DBUSER,required"`
 	DbPass string `env:"DBPASS,required"`
+	DbPort int    `env:"DBPORT,required"`
+	DbName string `env:"DBNAME,required"`
 
 	ApiProjectsEndpoint string `env:"API_PROJECTS_ENDPOINT,required"`
 	ApiVersionsEndpoint string `env:"API_VERSIONS_ENDPOINT,required"`
 }
 
-func Load() (*Config, error) {
-	cfg := &Config{}
+func Load() (*Main, error) {
+	cfg := &Main{}
+
+	err := godotenv.Load()
+	if err != nil {
+		return nil, err
+	}
+
 	if err := env.Parse(cfg); err != nil {
 		return nil, err
 	}
