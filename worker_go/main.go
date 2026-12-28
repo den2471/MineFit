@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"sync"
 	"time"
-	"worker/config"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -15,7 +14,7 @@ import (
 )
 
 type App struct {
-	cfg        *config.Main
+	cfg        *Config
 	rdb        *redis.Client
 	pdb        *pgxpool.Pool
 	httpClient http.Client
@@ -52,7 +51,7 @@ func main() {
 	defer cancel()
 	var wg sync.WaitGroup
 
-	cfg, err := config.Load()
+	cfg, err := CFGLoad()
 	if err != nil {
 		log.Fatal("Can't load config variables")
 	}

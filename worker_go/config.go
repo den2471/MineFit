@@ -1,11 +1,11 @@
-package config
+package main
 
 import (
 	"github.com/caarlos0/env/v11"
 	"github.com/joho/godotenv"
 )
 
-type Main struct {
+type Config struct {
 	Local    Local
 	External External
 }
@@ -30,8 +30,8 @@ type External struct {
 	ApiVersionsEndpoint string `env:"API_VERSIONS_ENDPOINT,required"`
 }
 
-func Load() (*Main, error) {
-	cfg := &Main{}
+func CFGLoad() (*Config, error) {
+	cfg := &Config{}
 
 	err := godotenv.Load()
 	if err != nil {

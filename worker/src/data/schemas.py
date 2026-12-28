@@ -76,6 +76,14 @@ class VerStack(BaseModel):
         self.valid.update(verstack.valid)
         self.invalid.update(verstack.invalid)
 
+    def flat_orm(self) -> list['VersionORM | InvalidVersionORM']:
+        result: list[VersionORM | InvalidVersionORM] = []
+        for ver in self.valid.values():
+            result.append(VersionORM(ver.model_dump()))
+        for ver in self.invalid:
+            result.append(InvalidVersionORM(id=ver))
+        return result
+
 class ProjStack(BaseModel):
     valid: dict[str, ProjectDantic] = {}
     invalid: set[str] = set()

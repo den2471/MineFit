@@ -28,32 +28,30 @@ func ApiGetProjects(ids []string, endpoint string, client *http.Client) (data.Pr
 		if proj, flag := data_map[id]; flag {
 			projStack.Valid[id] = proj
 		} else {
-			projStack.Invalid = append(projStack.Invalid, id)
+			projStack.Invalid[id] = struct{}{}
 		}
 	}
 	return projStack, nil
 }
 
-func ApiGetVersions(ids []string, endpoint string, client *http.Client) (data.VerStack, error) {
-
-	verStack := data.VerStack{Valid: make(map[string]data.Version)}
+func ApiGetVersions(verStack *data.VerStack, ids []string, endpoint string, client *http.Client) error {
 
 	data_map, err := wrapper(ids, endpoint, func(p data.Version) string {
-		return p.ID
+		return p.Id
 	}, client)
 
 	if err != nil {
-		return verStack, err
+		return err
 	}
 
 	for _, id := range ids {
 		if ver, flag := data_map[id]; flag {
 			verStack.Valid[id] = ver
 		} else {
-			verStack.Invalid = append(verStack.Invalid, id)
+			verStack.Invalid[id] = struct{}{}
 		}
 	}
-	return verStack, nil
+	return nil
 }
 
 func wrapper[T data.Project | data.Version](ids []string, endpoint string, getID func(T) string, client *http.Client) (map[string]T, error) {
@@ -111,7 +109,7 @@ func genericSingleRequest[T data.Project | data.Version](idSlice []string, endpo
 
 	retry_count := 2
 
-	for attempt := 0; attempt < retry_count; attempt += 1 {
+	for attempt := range retry_count {
 		request, err = http.NewRequestWithContext(ctx, http.MethodGet, fullUrl, nil)
 		response, err = client.Do(request)
 		if err == nil {

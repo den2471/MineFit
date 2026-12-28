@@ -1,3 +1,43 @@
 .env
 
 projects.txt
+
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of go coverage tool
+*.out
+coverage.txt
+coverage.html
+
+# Dependency directories (if not using vendoring)
+vendor/
+
+# Go workspace file
+go.work
+go.work.sum
+
+# Build output (if you have a bin/ or dist/ convention)
+bin/
+dist/
+
+# Environment/config files with secrets
+.env
+*.env.local
+
+# IDE/editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS-specific
+.DS_Store
+Thumbs.db

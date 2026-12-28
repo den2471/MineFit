@@ -1,5 +1,5 @@
 from src.external import _db, _local_cache
-from src.data.schemas import VerStack, InvalidVersionORM
+from src.data.schemas import VerStack
 from src.external import _requester
 from src.util import _clean_id_list
 
@@ -21,6 +21,5 @@ async def api(id_list: set[str], main_verstack: VerStack) -> VerStack:
     if remain:
         requested_verstack.invalid.update(remain)
     main_verstack.merge(requested_verstack)
-    if requested_verstack.invalid:
-        await _db.push_versions([InvalidVersionORM(id=id) for id in requested_verstack.invalid])
+    await _db.push_versions(requested_verstack.flat_orm())
     return main_verstack

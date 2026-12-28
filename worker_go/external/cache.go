@@ -10,12 +10,12 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-func CacheRead(ids []string, rdb *redis.Client, timeout int) (data.VerStack, error) {
+func CacheRead(verStack *data.VerStack, ids []string, rdb *redis.Client, timeout int) error {
+	Logger.Printf("Pulling %d IDs from cache", len(ids))
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*time.Duration(timeout))
 	defer cancel()
 	cmds := make(map[string]*redis.StringCmd)
 	pipe := rdb.Pipeline()
-	verstack := data.VerStack{Valid: make(map[string]data.Version)}
 
 	for _, id := range ids {
 		cmds[id] = pipe.Get(ctx, id)
@@ -23,23 +23,30 @@ func CacheRead(ids []string, rdb *redis.Client, timeout int) (data.VerStack, err
 
 	_, err := pipe.Exec(ctx)
 	if err != nil && !errors.Is(err, redis.Nil) {
-		return verstack, err
+		return err
 	}
+
+	succeed := 0
+	invalid := 0
 
 	for k, v := range cmds {
 		result, _ := v.Bytes()
 		var version data.Version
 		err := json.Unmarshal(result, &version)
 		if err != nil {
-			verstack.Invalid = append(verstack.Invalid, k)
+			verStack.Invalid = append(verStack.Invalid, k)
+			invalid += 1
 		} else {
-			verstack.Valid[k] = version
+			verStack.Valid[k] = version
+			succeed += 1
 		}
 	}
-	return verstack, nil
+	Logger.Printf("%d valid. %d invalid. %d remaining.", succeed, invalid, len(ids)-invalid-succeed)
+	return nil
 }
 
 func CacheWrite(data *data.VerStack, rdb *redis.Client, ttl int, timeout int) error {
+	Logger.Printf("Pushing %d valid and %d invalid versions to cache", len(data.Valid), len(data.Invalid))
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*time.Duration(timeout))
 	defer cancel()
 	pipe := rdb.Pipeline()
@@ -55,10 +62,12 @@ func CacheWrite(data *data.VerStack, rdb *redis.Client, ttl int, timeout int) er
 	for _, k := range data.Invalid {
 		pipe.Set(ctx, "version:"+k, "", time.Duration(ttl*int(time.Second)))
 	}
-	_, err := pipe.Exec(ctx)
+	cmd, err := pipe.Exec(ctx)
 	if err != nil {
+		Logger.Printf("Push error: %s", err)
 		return err
 	} else {
+		Logger.Printf("%d versions pushed", len(cmd))
 		return nil
 	}
 }
